@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Elevdokumentation app icon: a student record sheet with a check mark,
+       in the app's accent green. 1024×1024 with the standard ~100px margin
+       around the tile, so it sits right next to other Mac/Windows icons. -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3f7a4d"/>
+      <stop offset="1" stop-color="#2a5434"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#0b1f10" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#tile)"/>
+  <g filter="url(#shadow)">
+    <!-- Sheet with a folded top-right corner -->
+    <path d="M300 230 H610 L724 344 V794 Q724 810 708 810 H316 Q300 810 300 794 Z" fill="#ffffff"/>
+    <path d="M610 230 V328 Q610 344 626 344 H724 Z" fill="#cfe2d4"/>
+  </g>
+  <!-- Text lines -->
+  <g fill="#b9d3c0">
+    <rect x="360" y="400" width="250" height="34" rx="17"/>
+    <rect x="360" y="480" width="304" height="34" rx="17"/>
+    <rect x="360" y="560" width="200" height="34" rx="17"/>
+  </g>
+  <!-- Check badge -->
+  <circle cx="660" cy="720" r="128" fill="#e8b563" stroke="#2f5d3a" stroke-width="22"/>
+  <path d="M598 722 L644 768 L726 680" fill="none" stroke="#2f5d3a" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
