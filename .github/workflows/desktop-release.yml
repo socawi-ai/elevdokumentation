@@ -1,0 +1,131 @@
+name: Desktop app
+
+# Builds the desktop app on Windows, Mac and Linux and smoke-tests each
+# packaged app on its own OS. A version tag (v0.7.0, matching the root
+# package.json) then creates a DRAFT release with the installers — nothing
+# is public until it's published by hand. "Run workflow" builds the files
+# only (downloadable from the run's page), without a release.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            targets: --win nsis zip --x64
+            smoke: release/win-unpacked/Elevdokumentation.exe --smoke-test
+          - os: macos-latest
+            targets: --mac dmg --arm64 --x64
+            smoke: release/mac-arm64/Elevdokumentation.app/Contents/MacOS/Elevdokumentation --smoke-test
+          - os: ubuntu-latest
+            targets: --linux rpm AppImage --x64
+            smoke: xvfb-run -a release/linux-unpacked/elevdokumentation --no-sandbox --smoke-test
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+
+      - name: Check that the tag matches the app version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME doesn't match the version in package.json ($version)"
+            exit 1
+          fi
+
+      # No install scripts needed for the app itself (see the Dockerfile);
+      # the desktop tooling needs Electron's, which downloads its binary.
+      - run: npm ci --ignore-scripts
+      - run: npm ci
+        working-directory: desktop
+
+      - name: Install rpmbuild
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y rpm
+
+      - name: Build and package
+        working-directory: desktop
+        env:
+          # Unsigned for now; scripts/after-pack.cjs signs the Mac app ad hoc.
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          npm run build
+          npx electron-builder --config electron-builder.yml ${{ matrix.targets }} --publish never
+
+      - name: Smoke test the packaged app
+        working-directory: desktop
+        run: ${{ matrix.smoke }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ runner.os }}
+          if-no-files-found: error
+          path: |
+            desktop/release/*.exe
+            desktop/release/*.zip
+            desktop/release/*.dmg
+            desktop/release/*.rpm
+            desktop/release/*.AppImage
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          sha256sum * > SHA256SUMS.txt
+          cat > ../notes.md <<'NOTES'
+          ## Installera
+
+          | Dator | Fil |
+          |---|---|
+          | Windows | `Elevdokumentation-…-installer.exe` (eller `…-windows-portable.zip` utan installation) |
+          | Mac med Apple-chip (M1 och senare) | `Elevdokumentation-…-mac-arm64.dmg` |
+          | Mac med Intel | `Elevdokumentation-…-mac-x64.dmg` |
+          | Fedora | `Elevdokumentation-…-fedora.x86_64.rpm` |
+          | Annan Linux | `Elevdokumentation-…-linux.AppImage` |
+
+          Appen är ännu inte signerad, så datorn varnar första gången:
+
+          - **Windows:** "Windows skyddade datorn" → *Mer information* → *Kör ändå*.
+          - **Mac:** öppna appen med högerklick → *Öppna* → *Öppna*. Om macOS säger att appen är skadad: Systeminställningar → Integritet och säkerhet → *Öppna ändå*.
+
+          All data sparas bara på datorn. Slå på diskkryptering (BitLocker/FileVault).
+          NOTES
+          gh release create "$GITHUB_REF_NAME" * \
+            --repo "$GITHUB_REPOSITORY" \
+            --draft \
+            --title "Elevdokumentation ${GITHUB_REF_NAME#v}" \
+            --notes-file ../notes.md

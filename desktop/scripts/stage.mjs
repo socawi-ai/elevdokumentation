@@ -35,8 +35,9 @@ fs.rmSync(appDir, { recursive: true, force: true });
 fs.mkdirSync(appDir);
 fs.renameSync(path.join(depsDir, "node_modules"), path.join(appDir, "node_modules"));
 fs.rmSync(depsDir, { recursive: true, force: true });
-// Workspace links point back into the repo; the app doesn't need them.
-for (const link of ["backend", "frontend"]) fs.rmSync(path.join(appDir, "node_modules", link), { force: true });
+// npm's workspace links (symlinks, or junctions on Windows) pointed into
+// .stage-deps, which is gone; the app doesn't need them.
+for (const link of ["backend", "frontend"]) fs.rmSync(path.join(appDir, "node_modules", link), { recursive: true, force: true });
 
 copy("backend/dist");
 copy("backend/prisma/migrations");
@@ -47,13 +48,13 @@ fs.cpSync(path.join(desktop, "dist"), appDir, { recursive: true });
 
 const backendPkg = readJson(path.join(root, "backend/package.json"));
 const lock = readJson(path.join(root, "package-lock.json")).packages;
-const desktopPkg = readJson(path.join(desktop, "package.json"));
+const rootPkg = readJson(path.join(root, "package.json"));
 const manifest = {
   name: "elevdokumentation",
   productName: "Elevdokumentation",
-  version: desktopPkg.version,
+  version: rootPkg.version, // the one version, see the root package.json
   description: "Dokumentation av elevers uppgifter, betyg och anteckningar",
-  author: desktopPkg.author,
+  author: "Elevdokumentation contributors",
   license: "AGPL-3.0-only",
   homepage: "https://github.com/socawi-ai/elevdokumentation",
   type: "module",

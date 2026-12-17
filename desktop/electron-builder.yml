@@ -1,0 +1,72 @@
+# Packaging for `npm run dist` (electron-builder). Packages desktop/app,
+# which scripts/stage.mjs assembles; installers land in desktop/release/.
+appId: io.github.socawi-ai.elevdokumentation
+productName: Elevdokumentation
+copyright: Copyright © 2026 Elevdokumentation contributors
+
+directories:
+  app: app
+  output: release
+
+# Dependencies are installed and staged by scripts/stage.mjs; better-sqlite3
+# ships prebuilt N-API binaries, so nothing is rebuilt here.
+npmRebuild: false
+afterPack: scripts/after-pack.cjs
+asar: true
+# Native modules can't be loaded from inside the asar archive.
+asarUnpack:
+  - node_modules/better-sqlite3/**
+files:
+  - "**/*"
+  # better-sqlite3's C sources. Each platform section drops the other
+  # platforms' prebuilt binaries (${platform} here would be the build
+  # machine's, not the target's).
+  - "!node_modules/better-sqlite3/{src,deps,binding.gyp}"
+
+win:
+  icon: ../assets/icon.png
+  files:
+    - "!node_modules/better-sqlite3/prebuilds/{darwin,linux,linuxmusl}-*.node"
+  # The portable zip; the installer's name is set under nsis.
+  artifactName: ${productName}-${version}-windows-portable.${ext}
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: zip
+      arch: [x64]
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  artifactName: ${productName}-${version}-installer.${ext}
+  installerLanguages: [sv_SE]
+  language: "1053"
+
+mac:
+  icon: ../assets/icon.png
+  # No Apple Developer certificate (yet): after-pack.cjs signs ad hoc.
+  identity: null
+  files:
+    - "!node_modules/better-sqlite3/prebuilds/{win32,linux,linuxmusl}-*.node"
+  category: public.app-category.education
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+dmg:
+  artifactName: ${productName}-${version}-mac-${arch}.${ext}
+
+linux:
+  icon: ../assets/icon.png
+  files:
+    - "!node_modules/better-sqlite3/prebuilds/{win32,darwin,linuxmusl}-*.node"
+  category: Education
+  synopsis: Dokumentation av elevers uppgifter, betyg och anteckningar
+  target:
+    - target: rpm
+      arch: [x64]
+    - target: AppImage
+      arch: [x64]
+rpm:
+  artifactName: ${productName}-${version}-fedora.x86_64.${ext}
+appImage:
+  artifactName: ${productName}-${version}-linux.${ext}

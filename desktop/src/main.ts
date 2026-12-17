@@ -1,11 +1,13 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { app, BrowserWindow, dialog, nativeTheme, session, shell, type WebContents } from "electron";
 import { loadBackend, type RunningServer } from "./backend.js";
 import { backupsDir, runDailyBackup } from "./autoBackup.js";
 import { buildMenu } from "./menu.js";
+import { isSmokeTest, runSmokeTest } from "./smokeTest.js";
 import { loadWindowState, trackWindowState } from "./windowState.js";
 
 // Elevdokumentation as a desktop app: runs the same backend as the server
@@ -14,6 +16,8 @@ import { loadWindowState, trackWindowState } from "./windowState.js";
 
 const appDir = path.dirname(fileURLToPath(import.meta.url));
 app.setName("Elevdokumentation");
+// A smoke test never touches the real data (see smokeTest.ts).
+if (isSmokeTest) app.setPath("userData", fs.mkdtempSync(path.join(os.tmpdir(), "elevdokumentation-smoke-")));
 
 const userData = app.getPath("userData");
 const dataDir = path.join(userData, "data");
@@ -80,7 +84,8 @@ function createMainWindow(url: string): void {
     title: "Elevdokumentation",
     show: false,
     backgroundColor: nativeTheme.shouldUseDarkColors ? "#1b1f1c" : "#f5f7f5",
-    ...(process.platform === "linux" ? { icon: path.join(appDir, "icon.png") } : {}),
+    // Mac takes the icon from the app bundle.
+    ...(process.platform === "darwin" ? {} : { icon: path.join(appDir, "icon.png") }),
     webPreferences: SAFE_WEB_PREFERENCES,
   });
   if (state.maximized) mainWindow.maximize();
@@ -120,6 +125,7 @@ async function start(): Promise<void> {
 
   buildMenu({ dataDir, backupsDir: backupsDir(dataDir) });
   createMainWindow(server.url);
+  if (isSmokeTest && mainWindow) runSmokeTest(mainWindow, server.url, dataDir);
 
   const backup = () =>
     runDailyBackup(dataDir, backend.exportBackup)
@@ -154,10 +160,12 @@ if (!app.requestSingleInstanceLock()) {
       log(`Startup failed: ${message}`);
       // Migration errors carry a Swedish explanation (backend/src/migrate.ts).
       const userMessage = (err as { userMessage?: string }).userMessage ?? "Ett oväntat fel inträffade.";
-      dialog.showErrorBox(
-        "Elevdokumentation kunde inte starta",
-        `${userMessage}\n\nIngen data har ändrats. Mer information finns i loggen:\n${logFile}`,
-      );
+      if (isSmokeTest) process.stdout.write(`SMOKE TEST FAILED: ${message}\n`);
+      else
+        dialog.showErrorBox(
+          "Elevdokumentation kunde inte starta",
+          `${userMessage}\n\nIngen data har ändrats. Mer information finns i loggen:\n${logFile}`,
+        );
       app.exit(1);
     }),
   );

@@ -1,8 +1,6 @@
 {
   "name": "elevdokumentation-desktop",
-  "version": "0.7.0",
   "description": "Elevdokumentation som skrivbordsapp (Electron)",
-  "author": "socawi",
   "private": true,
   "type": "module",
   "scripts": {
@@ -17,5 +15,11 @@
   },
   "allowScripts": {
     "electron@45.8.1": true
+  },
+  "overrides": {
+    "semver@^7.0.0": "7.8.6",
+    "tar": "8.1.9",
+    "minimatch@^9.0.0": "11.0.13",
+    "minimatch@^10.0.0": "11.0.13"
   }
 }

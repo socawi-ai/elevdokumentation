@@ -1,5 +1,6 @@
 {
   "name": "elevdokumentation",
+  "version": "0.7.0",
   "private": true,
   "workspaces": [
     "backend",
