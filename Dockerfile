@@ -8,7 +8,10 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY backend/package.json backend/package.json
 COPY frontend/package.json frontend/package.json
-RUN npm ci
+# --ignore-scripts: nothing here needs an install script, and better-sqlite3
+# (which ships prebuilt binaries) would otherwise be compiled from source by
+# npm's implicit `node-gyp rebuild`, which needs Python and a compiler.
+RUN npm ci --ignore-scripts
 COPY backend backend
 COPY frontend frontend
 # Generates the Prisma client (with backend/tsconfig.json present) and
@@ -23,7 +26,7 @@ COPY frontend/package.json frontend/package.json
 # --omit=optional as well: the Prisma CLI is an optional peer of
 # @prisma/client, so --omit=dev alone would still install it (and its
 # tooling, ~270 MB) although nothing uses it at runtime.
-RUN npm ci --omit=dev --omit=optional
+RUN npm ci --omit=dev --omit=optional --ignore-scripts
 
 # No Prisma CLI or OpenSSL needed at runtime: the app applies
 # prisma/migrations itself on startup (backend/src/migrate.ts) and talks to
