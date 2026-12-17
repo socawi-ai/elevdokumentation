@@ -60,6 +60,9 @@ linux:
   files:
     - "!node_modules/better-sqlite3/prebuilds/{win32,darwin,linuxmusl}-*.node"
   category: Education
+  # Shown in the rpm; the project page rather than a personal email.
+  maintainer: Elevdokumentation <https://github.com/socawi-ai/elevdokumentation>
+  vendor: Elevdokumentation
   synopsis: Dokumentation av elevers uppgifter, betyg och anteckningar
   target:
     - target: rpm
