@@ -26,7 +26,7 @@ The app is then available at `http://localhost:3000` on that machine. The databa
 
 `./data` must exist and be owned by the container's non-root user before the first start — cloning this repo already takes care of that, since `data/.gitkeep` is tracked. If you ever delete that folder, recreate it yourself first (`mkdir -p data`) rather than letting Docker Compose auto-create it (it would do so as root, which breaks the container's ability to write its own database).
 
-To update to a newer image later: `docker compose pull && docker compose up -d` — migrations run automatically on every start.
+To update to a newer image later: `docker compose pull && docker compose up -d` — migrations run automatically on every start. Each migration is applied in a single transaction, so if one fails the database is left exactly as it was and the container stops with the reason in its log. The app also refuses to open a database created by a newer version of itself, so an accidental downgrade can't damage data.
 
 Put this behind whatever reverse proxy + auth (e.g. TinyAuth forward-auth) you already run — the app itself has no authentication built in, so it must never be reachable directly from outside that proxy. The compose file therefore publishes port 3000 on `127.0.0.1` only; if your proxy runs on another machine, use a firewall rule that only lets the proxy reach the port rather than publishing it on all interfaces, and if it runs in Docker, put both containers on a shared network and drop `ports:`.
 

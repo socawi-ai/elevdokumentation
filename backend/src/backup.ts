@@ -1,8 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { Prisma } from "./generated/prisma/client.js";
-import { prisma } from "./db.js";
-import { databaseFile } from "./databaseFile.js";
+import { databasePath, prisma } from "./db.js";
 
 // A backup is every table as plain JSON, for moving all data to another
 // instance (export here, import there). Ids are kept, so every link between
@@ -154,7 +153,7 @@ export function parseBackup(body: unknown): BackupData {
 }
 
 function databaseDir(): string {
-  return path.dirname(databaseFile());
+  return path.dirname(databasePath());
 }
 
 const SNAPSHOTS_KEPT = 10;
