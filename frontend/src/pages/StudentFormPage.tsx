@@ -4,8 +4,16 @@ import { createStudent, getStudent, listStudents, updateStudent, type Student, t
 import { listAssignments, type Assignment } from "../api/assignments";
 import { getStudentData, saveStudentData, type StudentDataBundle } from "../api/studentData";
 import { errorMessage } from "../api/http";
+import {
+  addGroupMembers,
+  listTeachingGroups,
+  removeGroupMembers,
+  teachingGroupLabel,
+  type TeachingGroup,
+} from "../api/teachingGroups";
 import type { Course } from "../api/courses";
 import { useCourses } from "../coursesContext";
+import { useFeatures } from "../settingsContext";
 import { applyFilters, filtersQuery, readFilters } from "../studentFilters";
 import { ASSIGNMENT_GRADE_OPTIONS } from "../grades";
 
@@ -68,12 +76,20 @@ export default function StudentFormPage() {
   const isEdit = Boolean(id);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const filters = useMemo(() => readFilters(searchParams), [searchParams]);
+  const { features } = useFeatures();
+  // Same as the list: a grupp in the URL is ignored while Grupper is off.
+  const filters = useMemo(() => {
+    const f = readFilters(searchParams);
+    return features.groups ? f : { ...f, grupp: "" };
+  }, [searchParams, features.groups]);
   const listQuery = filtersQuery(filters);
   const { coursesForGroup, loading: coursesLoading } = useCourses();
 
   const [form, setForm] = useState<StudentInput>(emptyForm);
   const [studentGroup, setStudentGroup] = useState("");
+  const [teachingGroups, setTeachingGroups] = useState<TeachingGroup[]>([]);
+  const [memberOf, setMemberOf] = useState<Set<string>>(new Set());
+  const [groupError, setGroupError] = useState("");
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [dataForm, setDataForm] = useState<StudentDataBundle>(emptyDataBundle());
   // Which student `dataForm` belongs to. Autosave only runs while this matches
@@ -94,6 +110,10 @@ export default function StudentFormPage() {
   useEffect(() => {
     listStudents(filters.status).then(setAllStudents);
   }, [filters.status]);
+
+  useEffect(() => {
+    listTeachingGroups().then(setTeachingGroups);
+  }, []);
 
   const flushPendingSave = useCallback(() => {
     const pending = pendingSaveRef.current;
@@ -124,6 +144,8 @@ export default function StudentFormPage() {
         if (cancelled) return;
         setForm({ firstName: student.firstName, lastName: student.lastName, group: student.group });
         setStudentGroup(student.group);
+        setMemberOf(new Set(student.teachingGroupIds));
+        setGroupError("");
         setAssignments(assignmentList);
         justLoadedRef.current = true;
         setDataForm(overlayData(buildDefaultData(assignmentList, coursesForGroup(student.group)), sparseData));
@@ -171,6 +193,39 @@ export default function StudentFormPage() {
     }));
   }
 
+  // Saved right away, independent of the Spara button (like the grades).
+  async function toggleTeachingGroup(groupId: string, member: boolean) {
+    if (!id) return;
+    const studentId = id;
+    setGroupError("");
+    try {
+      if (member) await addGroupMembers(groupId, [studentId]);
+      else await removeGroupMembers(groupId, [studentId]);
+      if (currentIdRef.current !== studentId) return;
+      setMemberOf((prev) => {
+        const next = new Set(prev);
+        if (member) next.add(groupId);
+        else next.delete(groupId);
+        return next;
+      });
+      // Keep the sidebar (which may be filtered by grupp) in step.
+      setAllStudents((prev) =>
+        prev.map((s) =>
+          s.id === studentId
+            ? {
+                ...s,
+                teachingGroupIds: member
+                  ? [...s.teachingGroupIds, groupId]
+                  : s.teachingGroupIds.filter((g) => g !== groupId),
+              }
+            : s,
+        ),
+      );
+    } catch (err) {
+      if (currentIdRef.current === studentId) setGroupError(errorMessage(err));
+    }
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
@@ -198,7 +253,8 @@ export default function StudentFormPage() {
   const nextStudent =
     currentIndex >= 0 && currentIndex < visibleStudents.length - 1 ? visibleStudents[currentIndex + 1] : null;
   const studentCourses = isEdit ? coursesForGroup(studentGroup) : [];
-  const filterLabel = [filters.klass, filters.year && `årskull ${filters.year}`, filters.q && `"${filters.q}"`]
+  const teachingGroupName = teachingGroups.find((g) => g.id === filters.grupp)?.name;
+  const filterLabel = [filters.klass, teachingGroupName, filters.year && `årskull ${filters.year}`, filters.q && `"${filters.q}"`]
     .filter(Boolean)
     .join(", ");
 
@@ -296,9 +352,31 @@ export default function StudentFormPage() {
                   required
                 />
               </div>
+              {isEdit && features.groups && teachingGroups.length > 0 && (
+                <div className="field">
+                  <label>Grupper</label>
+                  <div className="checkbox-row">
+                    {teachingGroups.map((g) => (
+                      <label key={g.id} className="toggle-row">
+                        <input
+                          type="checkbox"
+                          checked={memberOf.has(g.id)}
+                          onChange={(e) => toggleTeachingGroup(g.id, e.target.checked)}
+                        />
+                        {teachingGroupLabel(g)}
+                      </label>
+                    ))}
+                  </div>
+                  {groupError && (
+                    <p className="hint" style={{ color: "var(--color-danger)" }}>
+                      {groupError}
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
 
-            {dataLoaded && (
+            {dataLoaded && (features.grading || features.notes) && (
               <>
                 <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginTop: "2rem" }}>
                   <h2 style={{ margin: 0 }}>Digital dokumentation</h2>
@@ -311,8 +389,12 @@ export default function StudentFormPage() {
                   )}
                 </div>
                 <p className="hint" style={{ marginBottom: "1rem" }}>
-                  Fylls i här, visas ifyllt på elevens PDF istället för tomma rutor/rader. Sparas automatiskt. Visar
-                  kurserna som klass {studentGroup} läser.
+                  {features.grading && features.notes
+                    ? "Betyg och anteckningar fylls i här"
+                    : features.grading
+                      ? "Betyg fylls i här"
+                      : "Anteckningar fylls i här"}{" "}
+                  och visas ifyllda på elevens PDF. Sparas automatiskt. Visar kurserna som klass {studentGroup} läser.
                 </p>
                 <div className="course-grid">
                   {studentCourses.map((course) => {
@@ -324,8 +406,8 @@ export default function StudentFormPage() {
                       <div className="course-card" key={course.name}>
                         <h2>{course.name}</h2>
 
-                        <div className="course-subheading">Uppgifter</div>
-                        {courseAssignments.length === 0 ? (
+                        {features.grading && <div className="course-subheading">Uppgifter</div>}
+                        {!features.grading ? null : courseAssignments.length === 0 ? (
                           <p className="hint">Inga uppgifter tillagda ännu.</p>
                         ) : (
                           <div className="grade-list">
@@ -349,7 +431,7 @@ export default function StudentFormPage() {
                           </div>
                         )}
 
-                        {delprov.length > 0 && course.showNationalTest && (
+                        {features.grading && delprov.length > 0 && course.showNationalTest && (
                           <>
                             <div className="course-subheading">Nationella prov</div>
                             <div className="grade-list">
@@ -377,13 +459,17 @@ export default function StudentFormPage() {
                           </>
                         )}
 
-                        <div className="course-subheading">Anteckningar</div>
-                        <textarea
-                          rows={4}
-                          style={{ width: "100%" }}
-                          value={notes}
-                          onChange={(e) => setCourseNoteField(course.name, "notes", e.target.value)}
-                        />
+                        {features.notes && (
+                          <>
+                            <div className="course-subheading">Anteckningar</div>
+                            <textarea
+                              rows={4}
+                              style={{ width: "100%" }}
+                              value={notes}
+                              onChange={(e) => setCourseNoteField(course.name, "notes", e.target.value)}
+                            />
+                          </>
+                        )}
                       </div>
                     );
                   })}

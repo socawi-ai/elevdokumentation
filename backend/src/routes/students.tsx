@@ -91,12 +91,24 @@ async function findDuplicateStudent(
 
 const DUPLICATE_ERROR = "En elev med det namnet finns redan i den klassen";
 
+// Every student sent to the frontend carries the ids of the grupper it's in,
+// so the list can filter/show groups without a second round-trip.
+const WITH_TEACHING_GROUPS = { teachingGroups: { select: { groupId: true } } } as const;
+
+function withGroupIds<T extends { teachingGroups: { groupId: string }[] }>({ teachingGroups, ...student }: T) {
+  return { ...student, teachingGroupIds: teachingGroups.map((m) => m.groupId) };
+}
+
 studentsRouter.get(
   "/",
   asyncHandler(async (req, res) => {
     const status = parseStatus(req.query.status);
-    const students = await prisma.student.findMany({ where: statusWhere(status), orderBy: { lastName: "asc" } });
-    res.json(students);
+    const students = await prisma.student.findMany({
+      where: statusWhere(status),
+      orderBy: { lastName: "asc" },
+      include: WITH_TEACHING_GROUPS,
+    });
+    res.json(students.map(withGroupIds));
   }),
 );
 
@@ -211,23 +223,37 @@ studentsRouter.post(
 );
 
 // Everything the grade grid needs for one course in one request: the active
-// students (optionally one klass) whose klass takes the course, plus their
-// grades for that course.
+// students (optionally one klass and/or one grupp) whose klass takes the
+// course, plus their grades for that course.
 studentsRouter.get(
   "/grid",
   asyncHandler(async (req, res) => {
     const course = typeof req.query.course === "string" ? req.query.course : "";
     const group = typeof req.query.group === "string" && req.query.group.trim() !== "" ? req.query.group : undefined;
+    const teachingGroup =
+      typeof req.query.teachingGroup === "string" && req.query.teachingGroup !== "" ? req.query.teachingGroup : undefined;
     if (!(await prisma.course.findUnique({ where: { name: course } }))) {
       res.status(400).json({ error: "Ogiltig kurs" });
       return;
     }
-    const [allStudents, groupCourseMap, assignments] = await Promise.all([
-      prisma.student.findMany({ where: { archived: false, ...(group ? { group } : {}) }, orderBy: { lastName: "asc" } }),
+    const [allStudents, groupCourseMap, assignments, teachingGroupRow] = await Promise.all([
+      prisma.student.findMany({
+        where: {
+          archived: false,
+          ...(group ? { group } : {}),
+          ...(teachingGroup ? { teachingGroups: { some: { groupId: teachingGroup } } } : {}),
+        },
+        orderBy: { lastName: "asc" },
+        include: WITH_TEACHING_GROUPS,
+      }),
       getGroupCourseMap(),
       prisma.assignment.findMany({ where: { course }, select: { id: true } }),
+      teachingGroup ? prisma.teachingGroup.findUnique({ where: { id: teachingGroup } }) : null,
     ]);
-    const students = allStudents.filter((s) => groupTakesCourse(groupCourseMap, s.group, course));
+    // Members of a grupp tied to this course are shown even if their klass
+    // isn't configured to take it — same rule as the group's PDF.
+    const groupIsForCourse = teachingGroupRow?.course === course;
+    const students = allStudents.filter((s) => groupIsForCourse || groupTakesCourse(groupCourseMap, s.group, course));
     const bundles = await getStudentDataBundles(students.map((s) => s.id));
     const assignmentIds = new Set(assignments.map((a) => a.id));
 
@@ -245,19 +271,19 @@ studentsRouter.get(
         summaryGrade: bundle.courseNotes[course]?.summaryGrade ?? "",
       };
     }
-    res.json({ students, grades });
+    res.json({ students: students.map(withGroupIds), grades });
   }),
 );
 
 studentsRouter.get(
   "/:id",
   asyncHandler(async (req, res) => {
-    const student = await prisma.student.findUnique({ where: { id: req.params.id } });
+    const student = await prisma.student.findUnique({ where: { id: req.params.id }, include: WITH_TEACHING_GROUPS });
     if (!student) {
       res.status(404).json({ error: "Eleven hittades inte" });
       return;
     }
-    res.json(student);
+    res.json(withGroupIds(student));
   }),
 );
 
@@ -314,8 +340,12 @@ studentsRouter.post(
   "/:id/archive",
   asyncHandler(async (req, res) => {
     try {
-      const student = await prisma.student.update({ where: { id: req.params.id }, data: { archived: true } });
-      res.json(student);
+      const student = await prisma.student.update({
+        where: { id: req.params.id },
+        data: { archived: true },
+        include: WITH_TEACHING_GROUPS,
+      });
+      res.json(withGroupIds(student));
     } catch {
       res.status(404).json({ error: "Eleven hittades inte" });
     }
@@ -334,8 +364,12 @@ studentsRouter.post(
       res.status(409).json({ error: "Kan inte återaktivera: en aktiv elev med samma namn och klass finns redan" });
       return;
     }
-    const updated = await prisma.student.update({ where: { id: req.params.id }, data: { archived: false } });
-    res.json(updated);
+    const updated = await prisma.student.update({
+      where: { id: req.params.id },
+      data: { archived: false },
+      include: WITH_TEACHING_GROUPS,
+    });
+    res.json(withGroupIds(updated));
   }),
 );
 
@@ -357,8 +391,9 @@ studentsRouter.post(
     }
     const student = await prisma.student.create({
       data: { firstName, lastName, group },
+      include: WITH_TEACHING_GROUPS,
     });
-    res.status(201).json(student);
+    res.status(201).json(withGroupIds(student));
   }),
 );
 
@@ -502,8 +537,9 @@ studentsRouter.put(
       const student = await prisma.student.update({
         where: { id: req.params.id },
         data: { firstName, lastName, group },
+        include: WITH_TEACHING_GROUPS,
       });
-      res.json(student);
+      res.json(withGroupIds(student));
     } catch {
       res.status(404).json({ error: "Eleven hittades inte" });
     }

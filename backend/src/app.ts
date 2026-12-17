@@ -6,6 +6,8 @@ import { studentsRouter } from "./routes/students.js";
 import { assignmentsRouter } from "./routes/assignments.js";
 import { coursesRouter } from "./routes/courses.js";
 import { groupCoursesRouter } from "./routes/groupCourses.js";
+import { teachingGroupsRouter } from "./routes/teachingGroups.js";
+import { settingsRouter } from "./routes/settings.js";
 
 export const app = express();
 
@@ -27,6 +29,8 @@ app.use("/api/students", studentsRouter);
 app.use("/api/assignments", assignmentsRouter);
 app.use("/api/courses", coursesRouter);
 app.use("/api/group-courses", groupCoursesRouter);
+app.use("/api/teaching-groups", teachingGroupsRouter);
+app.use("/api/settings", settingsRouter);
 
 // Anything under /api that didn't match a route above is a 404, not a
 // frontend page — must come before the static/SPA-fallback handling below.

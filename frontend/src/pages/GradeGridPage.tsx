@@ -4,7 +4,9 @@ import { getGradeGrid, type GradeGrid } from "../api/students";
 import { listAssignments, type Assignment } from "../api/assignments";
 import { saveStudentData, type StudentDataPatch } from "../api/studentData";
 import { errorMessage } from "../api/http";
+import { listTeachingGroups, teachingGroupLabel, type TeachingGroup } from "../api/teachingGroups";
 import { useCourses } from "../coursesContext";
+import { useFeatures } from "../settingsContext";
 import { filtersQuery, DEFAULT_FILTERS } from "../studentFilters";
 import { ASSIGNMENT_GRADE_OPTIONS } from "../grades";
 
@@ -61,11 +63,15 @@ export default function GradeGridPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const courseName = searchParams.get("course") ?? courses[0]?.name ?? "";
   const klass = searchParams.get("klass") ?? "";
+  const { features } = useFeatures();
+  // Ignored while Grupper is switched off in Inställningar.
+  const grupp = features.groups ? (searchParams.get("grupp") ?? "") : "";
   const course = courses.find((c) => c.name === courseName);
 
   const [grid, setGrid] = useState<GradeGrid | null>(null);
   const [grades, setGrades] = useState<GradesState>({});
   const [assignments, setAssignments] = useState<Assignment[]>([]);
+  const [teachingGroups, setTeachingGroups] = useState<TeachingGroup[]>([]);
   const [error, setError] = useState("");
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   // Snapshot of who was missing a grade when the filter was switched on, so
@@ -87,8 +93,14 @@ export default function GradeGridPage() {
       .catch(() => setSaveStatus("error"));
   }, []);
 
-  // Save anything still queued when switching course/klass or leaving the page.
-  useEffect(() => () => flush(), [courseName, klass, flush]);
+  // Save anything still queued when switching course/klass/grupp or leaving the page.
+  useEffect(() => () => flush(), [courseName, klass, grupp, flush]);
+
+  useEffect(() => {
+    listTeachingGroups()
+      .then(setTeachingGroups)
+      .catch((err) => setError(errorMessage(err)));
+  }, []);
 
   useEffect(() => {
     if (!courseName) return;
@@ -96,7 +108,7 @@ export default function GradeGridPage() {
     setGrid(null);
     setError("");
     setMissingOnly(null);
-    Promise.all([getGradeGrid(courseName, klass || undefined), listAssignments()])
+    Promise.all([getGradeGrid(courseName, klass || undefined, grupp || undefined), listAssignments()])
       .then(([g, a]) => {
         if (cancelled) return;
         setGrid(g);
@@ -107,7 +119,7 @@ export default function GradeGridPage() {
     return () => {
       cancelled = true;
     };
-  }, [courseName, klass]);
+  }, [courseName, klass, grupp]);
 
   const columns = useMemo<Column[]>(() => {
     const cols: Column[] = assignments.map((a) => ({
@@ -191,6 +203,18 @@ export default function GradeGridPage() {
     focusCell(row + move[0], colIndex + move[1]);
   }
 
+  // A grupp belongs to one course, so picking a grupp opens that course and
+  // picking another course drops a grupp that belongs to a different one.
+  function selectGrupp(id: string) {
+    const course = teachingGroups.find((g) => g.id === id)?.course;
+    updateParams({ grupp: id, ...(course ? { course } : {}) });
+  }
+
+  function selectCourse(course: string) {
+    const gruppCourse = teachingGroups.find((g) => g.id === grupp)?.course;
+    updateParams({ course, ...(gruppCourse && gruppCourse !== course ? { grupp: "" } : {}) });
+  }
+
   function updateParams(patch: Record<string, string>) {
     const next = new URLSearchParams(searchParams);
     for (const [k, v] of Object.entries(patch)) {
@@ -203,7 +227,8 @@ export default function GradeGridPage() {
   if (coursesLoading) return <p className="loading-state">Laddar…</p>;
 
   const groups = groupCourses.map((g) => g.group);
-  const editQuery = filtersQuery({ ...DEFAULT_FILTERS, klass });
+  const editQuery = filtersQuery({ ...DEFAULT_FILTERS, klass, grupp });
+  const gruppName = teachingGroups.find((g) => g.id === grupp)?.name;
 
   return (
     <div>
@@ -218,7 +243,7 @@ export default function GradeGridPage() {
         </span>
       </div>
       <div className="list-filters">
-        <select value={courseName} onChange={(e) => updateParams({ course: e.target.value })}>
+        <select value={courseName} onChange={(e) => selectCourse(e.target.value)}>
           {courses.map((c) => (
             <option key={c.name} value={c.name}>
               {c.name}
@@ -233,6 +258,16 @@ export default function GradeGridPage() {
             </option>
           ))}
         </select>
+        {features.groups && teachingGroups.length > 0 && (
+          <select value={grupp} onChange={(e) => selectGrupp(e.target.value)}>
+            <option value="">Alla grupper</option>
+            {teachingGroups.map((g) => (
+              <option key={g.id} value={g.id}>
+                {teachingGroupLabel(g)}
+              </option>
+            ))}
+          </select>
+        )}
         <label className="toggle-row" style={{ margin: 0 }}>
           <input
             type="checkbox"
@@ -257,7 +292,7 @@ export default function GradeGridPage() {
         !error && <p className="loading-state">Laddar…</p>
       ) : grid.students.length === 0 ? (
         <p className="empty-state">
-          Inga aktiva elever {klass ? `i ${klass} ` : ""}läser {courseName}.
+          Inga aktiva elever {[klass, gruppName].filter(Boolean).map((x) => `i ${x} `).join("")}läser {courseName}.
         </p>
       ) : columns.length === 0 ? (
         <p className="empty-state">

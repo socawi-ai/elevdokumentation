@@ -9,6 +9,8 @@ export type SortDirection = "asc" | "desc";
 export interface StudentFilters {
   q: string;
   klass: string;
+  // TeachingGroup id ("grupp"), or "" for every student.
+  grupp: string;
   year: string;
   status: StatusFilter;
   sort: SortField;
@@ -18,6 +20,7 @@ export interface StudentFilters {
 export const DEFAULT_FILTERS: StudentFilters = {
   q: "",
   klass: "",
+  grupp: "",
   year: "",
   status: "active",
   sort: "lastName",
@@ -30,6 +33,7 @@ export function readFilters(params: URLSearchParams): StudentFilters {
   return {
     q: params.get("q") ?? "",
     klass: params.get("klass") ?? "",
+    grupp: params.get("grupp") ?? "",
     year: params.get("year") ?? "",
     status: status === "archived" || status === "all" ? status : "active",
     sort: sort === "firstName" || sort === "group" ? sort : "lastName",
@@ -59,12 +63,13 @@ export function extractYear(group: string): string | null {
   return match ? match[1] : null;
 }
 
-// Search/klass/year filtering and sorting. Status is applied server-side by
+// Search/klass/grupp/year filtering and sorting. Status is applied server-side by
 // which list was fetched (listStudents(status)).
 export function applyFilters(students: Student[], filters: StudentFilters): Student[] {
   const q = filters.q.trim().toLowerCase();
   const filtered = students.filter((s) => {
     if (filters.klass && s.group !== filters.klass) return false;
+    if (filters.grupp && !s.teachingGroupIds.includes(filters.grupp)) return false;
     if (filters.year && extractYear(s.group) !== filters.year) return false;
     if (!q) return true;
     return (

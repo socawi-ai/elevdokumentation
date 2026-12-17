@@ -6,6 +6,8 @@ export interface Student {
   lastName: string;
   group: string;
   archived: boolean;
+  // Ids of the grupper (TeachingGroup) the student is in.
+  teachingGroupIds: string[];
   createdAt: string;
   updatedAt: string;
 }
@@ -83,9 +85,10 @@ export interface GradeGrid {
   >;
 }
 
-export function getGradeGrid(course: string, group?: string): Promise<GradeGrid> {
+export function getGradeGrid(course: string, group?: string, teachingGroup?: string): Promise<GradeGrid> {
   const params = new URLSearchParams({ course });
   if (group) params.set("group", group);
+  if (teachingGroup) params.set("teachingGroup", teachingGroup);
   return fetch(`/api/students/grid?${params}`).then((res) => handle(res));
 }
 

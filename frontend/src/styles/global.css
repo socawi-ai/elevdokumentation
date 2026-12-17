@@ -150,6 +150,11 @@ a {
   color: var(--color-accent);
 }
 
+.app-nav a.nav-icon {
+  font-size: 1.1rem;
+  line-height: 1.4;
+}
+
 .container {
   max-width: 1240px;
   margin: 0 auto;
@@ -324,6 +329,140 @@ textarea {
   flex: none;
 }
 
+/* Student list: the bar above the table. Shows the count and print buttons,
+   or — while students are marked — the bulk actions (StudentBulkActions). */
+
+.list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  min-height: 2.9rem;
+  padding: 0.4rem 0.6rem 0.4rem 0.9rem;
+  margin-bottom: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.list-toolbar.has-selection {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.list-toolbar-info {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.list-toolbar-info.hint {
+  margin: 0;
+}
+
+.btn.is-active,
+.btn.is-active:hover {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+
+.bulk-panel {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--color-border);
+  font-size: 0.9rem;
+}
+
+.bulk-panel select,
+.bulk-panel input[type="text"] {
+  width: auto;
+  min-width: 12rem;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.88rem;
+}
+
+.inline-select {
+  padding: 0.3rem 0.5rem;
+  font-size: 0.88rem;
+}
+
+.inline-select.needs-choice {
+  border-color: var(--color-warning);
+  color: var(--color-warning);
+}
+
+.bulk-error {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-danger);
+}
+
+/* Leaves room for the toolbar above the table. */
+.table-wrap-scroll.student-table-wrap {
+  max-height: calc(100vh - 320px);
+}
+
+.student-table .col-check {
+  width: 1%;
+  padding-right: 0.25rem;
+}
+
+.student-table .col-actions {
+  width: 1%;
+}
+
+.student-table tbody tr.row-selected {
+  background: var(--color-accent-soft);
+}
+
+/* Group badges share the selected row's green, so give them a light edge. */
+.student-table tr.row-selected .badge-ok {
+  background: var(--color-surface);
+}
+
+.student-link {
+  color: inherit;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.student-link:hover {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
+.row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.15rem;
+}
+
+/* Muted until hovered, so a red button on every row doesn't shout. */
+.row-actions .btn-danger {
+  color: var(--color-text-muted);
+}
+
+.row-actions .btn-danger:hover {
+  color: var(--color-danger);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;
@@ -382,6 +521,25 @@ td input[type="checkbox"] {
   border-radius: 999px;
   font-size: 0.78rem;
   font-weight: 600;
+}
+
+.checkbox-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+}
+
+/* Beats ".field label" when the row sits inside a form field. */
+.checkbox-row .toggle-row {
+  display: flex;
+  font-weight: 400;
+  margin: 0;
+}
+
+.badge-list {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
 }
 
 .badge-ok {
@@ -751,4 +909,87 @@ kbd {
     width: 100%;
     max-height: 240px;
   }
+}
+
+/* Settings page */
+
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  max-width: 720px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 1rem 1.25rem;
+  cursor: pointer;
+}
+
+.settings-row + .settings-row {
+  border-top: 1px solid var(--color-border);
+}
+
+.settings-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.settings-text .hint {
+  margin: 0;
+}
+
+.settings-title {
+  font-weight: 600;
+}
+
+/* A checkbox drawn as an on/off switch. */
+.switch {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 2.6rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  background: var(--color-border);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 0.2rem;
+  left: 0.2rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.15s ease;
+}
+
+.switch:checked {
+  background: var(--color-accent);
+}
+
+.switch:checked::after {
+  transform: translateX(1.1rem);
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.switch:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }

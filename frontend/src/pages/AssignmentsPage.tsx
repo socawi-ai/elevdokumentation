@@ -10,6 +10,7 @@ import {
 import { createCourse, deleteCourse, reorderCourses, setGroupCourses, updateCourse, type Course } from "../api/courses";
 import { errorMessage } from "../api/http";
 import { useCourses } from "../coursesContext";
+import RenameableText from "../RenameableText";
 
 function moveItem<T>(items: T[], index: number, delta: -1 | 1): T[] {
   const target = index + delta;
@@ -24,53 +25,6 @@ function parseDelprovList(text: string): string[] {
     .split(",")
     .map((d) => d.trim())
     .filter(Boolean);
-}
-
-// Text that turns into an input on "Byt namn"; Enter saves, Escape cancels.
-function RenameableText({ value, onSave }: { value: string; onSave: (name: string) => Promise<void> }) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(value);
-
-  if (!editing) {
-    return (
-      <>
-        <span className="renameable-text">{value}</span>
-        <button
-          type="button"
-          className="btn btn-sm btn-ghost"
-          onClick={() => {
-            setDraft(value);
-            setEditing(true);
-          }}
-          aria-label={`Byt namn på ${value}`}
-          title="Byt namn"
-        >
-          ✎
-        </button>
-      </>
-    );
-  }
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    const name = draft.trim();
-    if (name && name !== value) await onSave(name);
-    setEditing(false);
-  }
-
-  return (
-    <form className="inline-form" style={{ flex: 1 }} onSubmit={submit}>
-      <input
-        autoFocus
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        onKeyDown={(e) => e.key === "Escape" && setEditing(false)}
-      />
-      <button className="btn btn-primary btn-sm" type="submit">
-        Spara
-      </button>
-    </form>
-  );
 }
 
 export default function AssignmentsPage() {
