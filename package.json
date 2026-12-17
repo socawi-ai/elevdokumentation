@@ -17,12 +17,12 @@
   },
   "allowScripts": {
     "@prisma/engines@7.10.1": true,
-    "better-sqlite3@12.11.1": true,
     "esbuild@0.21.5": true,
     "esbuild@0.28.2": true,
     "prisma@7.10.1": true
   },
   "overrides": {
-    "effect": "3.22.6"
+    "effect": "3.22.6",
+    "better-sqlite3": "13.2.0"
   }
 }

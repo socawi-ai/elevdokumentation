@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import type { RequestHandler } from "express";
 
 // The app has no login of its own; it is meant to sit behind a reverse
@@ -54,3 +55,22 @@ export const rejectCrossSiteWrites: RequestHandler = (req, res, next) => {
   }
   next();
 };
+
+// Desktop app only: the backend listens on 127.0.0.1, where any program or
+// web page on the computer could reach it. The app gives its own window a
+// per-launch secret as a cookie; everything else is refused. The Host check
+// also stops DNS rebinding (a website whose domain resolves to 127.0.0.1).
+export function requireAppToken(token: string): RequestHandler {
+  const expected = Buffer.from(token);
+  return (req, res, next) => {
+    const host = req.get("host") ?? "";
+    const cookie = /(?:^|;\s*)app_token=([^;]*)/.exec(req.get("cookie") ?? "")?.[1] ?? "";
+    const given = Buffer.from(cookie);
+    const tokenOk = given.length === expected.length && timingSafeEqual(given, expected);
+    if (!tokenOk || !/^(127\.0\.0\.1|localhost):\d+$/.test(host)) {
+      res.status(403).type("text/plain").send("Forbidden");
+      return;
+    }
+    next();
+  };
+}

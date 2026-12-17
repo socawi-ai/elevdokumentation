@@ -27,7 +27,16 @@ interface MigrationRow {
   rolled_back_at: number | null;
 }
 
-export class MigrationError extends Error {}
+// `message` is for logs; `userMessage` is Swedish, for the desktop app's
+// error dialog.
+export class MigrationError extends Error {
+  constructor(
+    message: string,
+    readonly userMessage: string,
+  ) {
+    super(message);
+  }
+}
 
 function localMigrations(migrationsDir: string): { name: string; sql: string; checksum: string }[] {
   return fs
@@ -59,6 +68,7 @@ export function runMigrations(
     if (failed) {
       throw new MigrationError(
         `Migration ${failed.migration_name} failed earlier and must be resolved by hand before the app can start.`,
+        "En tidigare uppdatering av databasen misslyckades och måste åtgärdas för hand innan appen kan starta.",
       );
     }
 
@@ -69,6 +79,7 @@ export function runMigrations(
       // Opening a database from a newer app version could lose data.
       throw new MigrationError(
         `The database was created by a newer version of the app (migration ${unknown[0].migration_name}). Update the app.`,
+        "Databasen har skapats av en nyare version av Elevdokumentation. Installera den senaste versionen av appen.",
       );
     }
 
@@ -107,7 +118,10 @@ function applyMigration(db: Database.Database, m: { name: string; sql: string; c
       db.exec(m.sql);
       const violations = db.pragma("foreign_key_check") as unknown[];
       if (violations.length > 0) {
-        throw new MigrationError(`Migration ${m.name} would break ${violations.length} links between records.`);
+        throw new MigrationError(
+          `Migration ${m.name} would break ${violations.length} links between records.`,
+          "Uppdateringen av databasen skulle ha förstört kopplingar mellan uppgifter och avbröts.",
+        );
       }
       db.prepare("UPDATE _prisma_migrations SET finished_at = ?, applied_steps_count = 1 WHERE id = ?").run(
         Date.now(),
@@ -117,7 +131,10 @@ function applyMigration(db: Database.Database, m: { name: string; sql: string; c
   } catch (err) {
     throw err instanceof MigrationError
       ? err
-      : new MigrationError(`Migration ${m.name} failed: ${err instanceof Error ? err.message : String(err)}`);
+      : new MigrationError(
+          `Migration ${m.name} failed: ${err instanceof Error ? err.message : String(err)}`,
+          "Uppdateringen av databasen misslyckades och avbröts.",
+        );
   } finally {
     db.pragma("foreign_keys = ON");
   }

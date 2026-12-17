@@ -1,0 +1,21 @@
+{
+  "name": "elevdokumentation-desktop",
+  "version": "0.7.0",
+  "description": "Elevdokumentation som skrivbordsapp (Electron)",
+  "author": "socawi",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p . && node scripts/stage.mjs",
+    "start": "npm run build && electron app",
+    "dist": "npm run build && electron-builder --config electron-builder.yml"
+  },
+  "devDependencies": {
+    "electron": "45.8.1",
+    "electron-builder": "26.18.0",
+    "typescript": "^5.6.2"
+  },
+  "allowScripts": {
+    "electron@45.8.1": true
+  }
+}

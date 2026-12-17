@@ -22,6 +22,8 @@ export interface ServerOptions {
   // (a real deployment), null serves the API only (dev: Vite serves it).
   frontendDist?: string | null;
   migrationsDir?: string;
+  // Desktop app: per-launch secret the window sends as the app_token cookie.
+  appToken?: string;
   log?: (message: string) => void;
 }
 
@@ -43,6 +45,7 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
 
   const app = createApp({
     frontendDist: options.frontendDist === undefined ? defaultFrontendDist() : options.frontendDist,
+    appToken: options.appToken,
   });
   const server = await new Promise<import("node:http").Server>((resolve, reject) => {
     const s = app.listen(options.port, options.host, () => resolve(s));

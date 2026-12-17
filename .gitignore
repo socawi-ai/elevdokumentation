@@ -22,3 +22,7 @@ elevdokumentation-*.json
 .claude/
 # Prisma client, generated on install (see backend/prisma/schema.prisma)
 backend/src/generated/
+# desktop app build output
+desktop/app/
+desktop/.stage-deps/
+desktop/release/

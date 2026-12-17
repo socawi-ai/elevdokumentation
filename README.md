@@ -32,6 +32,16 @@ Put this behind whatever reverse proxy + auth (e.g. TinyAuth forward-auth) you a
 
 The app itself adds: strict security headers (Content-Security-Policy, no framing, no referrer), a block on cross-site requests that change data (CSRF), and `noindex` for search engines and crawlers. Logins, rate limiting and blocking of bots are up to the proxy.
 
+## Desktop app
+
+`desktop/` packages the same app as a desktop program (Electron) for Mac, Windows and Linux. It runs the backend inside the app and keeps all data on the computer, in the user's app-data folder (`~/Library/Application Support/Elevdokumentation` on Mac, `%APPDATA%\Elevdokumentation` on Windows, `~/.config/Elevdokumentation` on Linux). The data and its backups can be opened from the **Arkiv** menu.
+
+- **Backups:** a copy of all data is saved once a day to `data/backups/auto-YYYY-MM-DD.json` (the last 30 are kept), in the same format as Inställningar → Exportera, so any of them can be imported back. They stay on the same computer — copy them elsewhere too.
+- **Security:** the built-in server listens only on `127.0.0.1` and refuses every request without a secret that changes on each launch and is known only to the app's own window, so other programs and web pages on the computer can't read the data.
+- **Disk encryption:** student data on a laptop should be protected with FileVault (Mac) or BitLocker (Windows).
+
+To run it from source: `cd desktop && npm install && npm start` (builds the web app and backend, assembles `desktop/app/` and opens it).
+
 ## License
 
 Licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0). You may use, change and share it; if you share a changed version, or run one as a network service for others, you must make its source available under the same license.

@@ -7,17 +7,20 @@ import { groupCoursesRouter } from "./routes/groupCourses.js";
 import { teachingGroupsRouter } from "./routes/teachingGroups.js";
 import { settingsRouter } from "./routes/settings.js";
 import { backupRouter } from "./routes/backup.js";
-import { rejectCrossSiteWrites, securityHeaders } from "./security.js";
+import { rejectCrossSiteWrites, requireAppToken, securityHeaders } from "./security.js";
 
 export interface AppOptions {
   // Built frontend (frontend/dist) to serve, or null for the API only.
   frontendDist: string | null;
+  // Desktop app: refuse requests without this per-launch secret.
+  appToken?: string;
 }
 
-export function createApp({ frontendDist }: AppOptions) {
+export function createApp({ frontendDist, appToken }: AppOptions) {
   const app = express();
 
   app.disable("x-powered-by");
+  if (appToken) app.use(requireAppToken(appToken));
   app.use(securityHeaders);
 
   // No CORS middleware: the frontend always talks to this API same-origin —
