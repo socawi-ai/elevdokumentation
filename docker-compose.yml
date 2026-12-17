@@ -2,7 +2,11 @@ services:
   app:
     image: ghcr.io/socawi-ai/elevdokumentation:latest
     restart: unless-stopped
+    # Only reachable from this machine, i.e. through the reverse proxy that
+    # does the login. "3000:3000" would publish the app — with no login of its
+    # own — on every network interface, around the proxy. If the proxy runs in
+    # Docker, put both on a shared network and drop `ports:` entirely.
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     volumes:
       - ./data:/app/data

@@ -242,7 +242,7 @@ function wrapNotes(text: string, maxCharsPerLine: number, maxLines: number): str
 function GradeBox({ grade, wide }: { grade: string; wide?: boolean }) {
   return (
     <View style={wide ? styles.summaryGradeBox : styles.gradeBox}>
-      {grade && <Text style={styles.gradeBoxText}>{grade}</Text>}
+      {grade ? <Text style={styles.gradeBoxText}>{grade}</Text> : null}
     </View>
   );
 }
@@ -295,7 +295,7 @@ function RuledNotes({ height, notes }: { height: number; notes: string }) {
     <View>
       {Array.from({ length: count }).map((_, i) => (
         <View key={i} style={[styles.notesLine, { height: lineHeight }]}>
-          {wrapped[i] && <Text style={styles.notesLineText}>{wrapped[i]}</Text>}
+          {wrapped[i] ? <Text style={styles.notesLineText}>{wrapped[i]}</Text> : null}
         </View>
       ))}
     </View>

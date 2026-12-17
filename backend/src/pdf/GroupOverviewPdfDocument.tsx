@@ -241,7 +241,7 @@ function GradeTable({
             const grade = cellGrade(dataByStudentId.get(s.id), course, col);
             return (
               <View key={i} style={[styles.cell, styles.gradeCell, columnStyle(col), { width: gradeWidth }]}>
-                {grade && <Text style={styles.gradeText}>{GRADE_LABELS[grade] ?? grade}</Text>}
+                {grade ? <Text style={styles.gradeText}>{GRADE_LABELS[grade] ?? grade}</Text> : null}
               </View>
             );
           })}

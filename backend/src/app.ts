@@ -8,18 +8,28 @@ import { coursesRouter } from "./routes/courses.js";
 import { groupCoursesRouter } from "./routes/groupCourses.js";
 import { teachingGroupsRouter } from "./routes/teachingGroups.js";
 import { settingsRouter } from "./routes/settings.js";
+import { backupRouter } from "./routes/backup.js";
+import { rejectCrossSiteWrites, securityHeaders } from "./security.js";
 
 export const app = express();
+
+app.disable("x-powered-by");
+app.use(securityHeaders);
 
 // No CORS middleware: the frontend always talks to this API same-origin —
 // in dev, Vite's dev server proxies /api to this backend server-side (the
 // browser only ever sees http://localhost:5173); in production, this same
 // server serves the built frontend below, so /api is same-origin there too.
 // A real cross-origin caller was never a supported use case.
+// A backup of all data is far bigger than any other request; registered
+// first so the default 100kb limit below doesn't reject it.
+app.use("/api/backup/import", express.json({ limit: "50mb" }));
 app.use(express.json());
-// For the print form, which POSTs a list of student ids to open the PDF in a
-// new tab (see POST /api/students/pdf/selected).
-app.use(express.urlencoded({ extended: false }));
+// Form bodies only for the print form, which POSTs a list of student ids to
+// open the PDF in a new tab. Accepting them everywhere would let a plain
+// cross-site HTML form reach every endpoint.
+app.use("/api/students/pdf/selected", express.urlencoded({ extended: false, limit: "100kb" }));
+app.use("/api", rejectCrossSiteWrites);
 
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok" });
@@ -31,6 +41,7 @@ app.use("/api/courses", coursesRouter);
 app.use("/api/group-courses", groupCoursesRouter);
 app.use("/api/teaching-groups", teachingGroupsRouter);
 app.use("/api/settings", settingsRouter);
+app.use("/api/backup", backupRouter);
 
 // Anything under /api that didn't match a route above is a 404, not a
 // frontend page — must come before the static/SPA-fallback handling below.
@@ -54,6 +65,16 @@ if (fs.existsSync(frontendDist)) {
 // a generic 500 instead of crashing the process (Express 4 does not catch
 // rejected promises from async handlers on its own).
 const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
+  // Malformed or oversized request bodies are the client's fault, not ours.
+  const type = (err as { type?: string }).type;
+  if (type === "entity.parse.failed") {
+    res.status(400).json({ error: "Ogiltig förfrågan" });
+    return;
+  }
+  if (type === "entity.too.large") {
+    res.status(413).json({ error: "Förfrågan är för stor" });
+    return;
+  }
   console.error(err);
   res.status(500).json({ error: "Internt serverfel" });
 };

@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { FeatureSettings } from "../api/settings";
 import { errorMessage } from "../api/http";
 import { useFeatures } from "../settingsContext";
+import BackupSection from "./BackupSection";
 
 const FEATURES: { key: keyof FeatureSettings; title: string; description: string }[] = [
   {
@@ -82,6 +83,7 @@ export default function SettingsPage() {
           );
         })}
       </div>
+      <BackupSection />
     </div>
   );
 }

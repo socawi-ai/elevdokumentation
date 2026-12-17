@@ -8,7 +8,12 @@ services:
     working_dir: /workspace
     command: sleep infinity
     ports:
-      - "3000:3000"
-      - "5173:5173"
+      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:5173:5173"
     environment:
       - DATABASE_URL=file:/workspace/data/studentracker.db
+      # Inside the container Vite and the backend must listen on all
+      # interfaces for the port mapping above to reach them; the mapping
+      # itself is localhost-only.
+      - VITE_DEV_HOST=0.0.0.0
+      - HOST=0.0.0.0

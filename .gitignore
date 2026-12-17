@@ -9,6 +9,10 @@ data/*.db-wal
 data/*.db-shm
 # manual database backups (student data)
 data/*.db.bak*
+# automatic snapshots saved before a data import, and exported backups
+data/backups/
+data/*.json
+elevdokumentation-*.json
 
 .env
 *.local

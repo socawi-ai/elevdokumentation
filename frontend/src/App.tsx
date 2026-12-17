@@ -114,7 +114,7 @@ function AppShell() {
           <Route path="/installningar" element={<SettingsPage />} />
         </Routes>
       </main>
-      <footer className="app-footer">v0.5</footer>
+      <footer className="app-footer">v0.6</footer>
     </>
   );
 }

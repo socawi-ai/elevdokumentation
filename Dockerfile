@@ -3,7 +3,7 @@
 # single Express process. Not used for local dev — see .devcontainer/ for
 # that; this is for `docker build .` / the GitHub Actions image publish.
 
-FROM node:20-bookworm-slim AS build
+FROM node:24-bookworm-slim AS build
 RUN apt-get update && apt-get install -y --no-install-recommends openssl \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
@@ -16,7 +16,7 @@ COPY backend backend
 COPY frontend frontend
 RUN npm run build
 
-FROM node:20-bookworm-slim AS prod-deps
+FROM node:24-bookworm-slim AS prod-deps
 RUN apt-get update && apt-get install -y --no-install-recommends openssl \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
@@ -26,7 +26,7 @@ COPY backend/prisma backend/prisma
 COPY frontend/package.json frontend/package.json
 RUN npm ci --omit=dev
 
-FROM node:20-bookworm-slim AS runtime
+FROM node:24-bookworm-slim AS runtime
 RUN apt-get update && apt-get install -y --no-install-recommends openssl \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
