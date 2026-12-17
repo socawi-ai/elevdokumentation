@@ -1,5 +1,5 @@
 import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
-import type { Student, Assignment } from "@prisma/client";
+import type { Student, Assignment } from "../generated/prisma/client.js";
 import type { CourseConfig } from "../courses.js";
 import type { StudentDataBundle } from "../studentData.js";
 

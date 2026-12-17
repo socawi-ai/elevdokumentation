@@ -1,10 +1,14 @@
+// Prisma 7: the generated client lives in src/generated/prisma (not
+// committed; `prisma generate` runs on install) and talks to SQLite through
+// the better-sqlite3 driver adapter (see src/db.ts). The database URL is set
+// in prisma.config.ts.
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
   provider = "sqlite"
-  url      = env("DATABASE_URL")
 }
 
 model Student {

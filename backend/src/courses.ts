@@ -1,4 +1,4 @@
-import type { Course as CourseRow } from "@prisma/client";
+import type { Course as CourseRow } from "./generated/prisma/client.js";
 import { prisma } from "./db.js";
 
 export interface CourseConfig {

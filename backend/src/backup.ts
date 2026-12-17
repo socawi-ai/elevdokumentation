@@ -1,8 +1,8 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { Prisma } from "@prisma/client";
+import { Prisma } from "./generated/prisma/client.js";
 import { prisma } from "./db.js";
+import { databaseFile } from "./databaseFile.js";
 
 // A backup is every table as plain JSON, for moving all data to another
 // instance (export here, import there). Ids are kept, so every link between
@@ -153,24 +153,16 @@ export function parseBackup(body: unknown): BackupData {
   return result;
 }
 
-// Prisma resolves a relative SQLite path against the prisma/ folder, which
-// is ../prisma from both src/ and dist/.
-function databaseDir(): string | null {
-  const url = process.env.DATABASE_URL ?? "";
-  if (!url.startsWith("file:")) return null;
-  const file = url.slice("file:".length).split("?")[0];
-  const prismaDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "../prisma");
-  return path.dirname(path.resolve(prismaDir, file));
+function databaseDir(): string {
+  return path.dirname(databaseFile());
 }
 
 const SNAPSHOTS_KEPT = 10;
 
 // Saves the current data next to the database before an import replaces it,
 // so an import into the wrong instance can be undone by importing this file.
-async function saveSnapshot(): Promise<string | null> {
-  const dir = databaseDir();
-  if (!dir) return null;
-  const backupDir = path.join(dir, "backups");
+async function saveSnapshot(): Promise<string> {
+  const backupDir = path.join(databaseDir(), "backups");
   await fs.mkdir(backupDir, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const file = path.join(backupDir, `fore-import-${stamp}.json`);

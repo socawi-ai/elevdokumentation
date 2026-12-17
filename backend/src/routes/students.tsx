@@ -1,6 +1,6 @@
 import { Router } from "express";
 import type { Response } from "express";
-import type { Student } from "@prisma/client";
+import type { Student } from "../generated/prisma/client.js";
 import { renderToStream } from "@react-pdf/renderer";
 import { prisma } from "../db.js";
 import { AllStudentsPdfDocument } from "../pdf/StudentPdfDocument.js";

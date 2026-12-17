@@ -10,6 +10,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY backend/package.json backend/package.json
 COPY backend/prisma backend/prisma
+COPY backend/prisma.config.ts backend/prisma.config.ts
 COPY frontend/package.json frontend/package.json
 RUN npm ci
 COPY backend backend
@@ -23,6 +24,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY backend/package.json backend/package.json
 COPY backend/prisma backend/prisma
+COPY backend/prisma.config.ts backend/prisma.config.ts
 COPY frontend/package.json frontend/package.json
 RUN npm ci --omit=dev
 
@@ -35,6 +37,7 @@ ENV DATABASE_URL=file:/app/data/studentracker.db
 COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/backend/dist ./backend/dist
 COPY --from=build --chown=node:node /app/backend/prisma ./backend/prisma
+COPY --from=build --chown=node:node /app/backend/prisma.config.ts ./backend/prisma.config.ts
 COPY --chown=node:node backend/package.json ./backend/package.json
 COPY --from=build --chown=node:node /app/frontend/dist ./frontend/dist
 RUN mkdir -p /app/data && chown node:node /app/data

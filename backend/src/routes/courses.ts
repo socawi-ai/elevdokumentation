@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { Prisma } from "@prisma/client";
+import { Prisma } from "../generated/prisma/client.js";
 import { prisma } from "../db.js";
 import { listCourses, toCourseConfig } from "../courses.js";
 import { asyncHandler } from "../asyncHandler.js";

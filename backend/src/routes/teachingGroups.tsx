@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { Prisma } from "@prisma/client";
+import { Prisma } from "../generated/prisma/client.js";
 import { renderToStream } from "@react-pdf/renderer";
 import { prisma } from "../db.js";
 import { asyncHandler } from "../asyncHandler.js";

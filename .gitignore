@@ -20,3 +20,5 @@ elevdokumentation-*.json
 .DS_Store
 
 .claude/
+# Prisma client, generated on install (see backend/prisma/schema.prisma)
+backend/src/generated/
