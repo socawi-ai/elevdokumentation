@@ -2,9 +2,15 @@
 // committed; `prisma generate` runs on install) and talks to SQLite through
 // the better-sqlite3 driver adapter (see src/db.ts). The database URL is set
 // in prisma.config.ts.
+// The module settings are explicit because the Docker build generates the
+// client before tsconfig.json is copied in; left to infer them, Prisma then
+// emits ".ts" imports that fail at runtime after compiling.
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  runtime             = "nodejs"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
 }
 
 datasource db {
