@@ -120,9 +120,13 @@ jobs:
           Appen är ännu inte signerad, så datorn varnar första gången:
 
           - **Windows:** "Windows skyddade datorn" → *Mer information* → *Kör ändå*.
-          - **Mac:** öppna appen med högerklick → *Öppna* → *Öppna*. Om macOS säger att appen är skadad: Systeminställningar → Integritet och säkerhet → *Öppna ändå*.
+          - **Mac:** öppna appen en gång och klicka på *Klar*, gå sedan till Systeminställningar → Integritet och säkerhet → *Öppna ändå*.
 
           All data sparas bara på datorn. Slå på diskkryptering (BitLocker/FileVault).
+
+          Har du en äldre version installerad: installera den nya ovanpå, data finns kvar.
+
+          Utförlig guide: [Installera Elevdokumentation](https://github.com/socawi-ai/elevdokumentation/blob/master/docs/installera.md)
           NOTES
           gh release create "$GITHUB_REF_NAME" * \
             --repo "$GITHUB_REPOSITORY" \

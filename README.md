@@ -34,10 +34,13 @@ The app itself adds: strict security headers (Content-Security-Policy, no framin
 
 ## Desktop app
 
+Installation guide for teachers (Swedish): [docs/installera.md](docs/installera.md).
+
 `desktop/` packages the same app as a desktop program (Electron) for Mac, Windows and Linux. It runs the backend inside the app and keeps all data on the computer, in the user's app-data folder (`~/Library/Application Support/Elevdokumentation` on Mac, `%APPDATA%\Elevdokumentation` on Windows, `~/.config/Elevdokumentation` on Linux). The data and its backups can be opened from the **Arkiv** menu.
 
 - **Backups:** a copy of all data is saved once a day to `data/backups/auto-YYYY-MM-DD.json` (the last 30 are kept), in the same format as Inställningar → Exportera, so any of them can be imported back. They stay on the same computer — copy them elsewhere too.
 - **Security:** the built-in server listens only on `127.0.0.1` and refuses every request without a secret that changes on each launch and is known only to the app's own window, so other programs and web pages on the computer can't read the data.
+- **Updates:** at most once a day the app asks GitHub for the latest published release and, if it is newer, offers to open its download page. It never downloads or installs anything by itself, and it is the app's only connection to the internet; it can be switched off under **Hjälp**.
 - **Disk encryption:** student data on a laptop should be protected with FileVault (Mac) or BitLocker (Windows).
 
 To run it from source: `cd desktop && npm install && npm start` (builds the web app and backend, assembles `desktop/app/` and opens it).

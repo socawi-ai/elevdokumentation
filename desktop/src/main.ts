@@ -8,6 +8,7 @@ import { loadBackend, type RunningServer } from "./backend.js";
 import { backupsDir, runDailyBackup } from "./autoBackup.js";
 import { buildMenu } from "./menu.js";
 import { isSmokeTest, runSmokeTest } from "./smokeTest.js";
+import { UpdateChecker } from "./updates.js";
 import { loadWindowState, trackWindowState } from "./windowState.js";
 
 // Elevdokumentation as a desktop app: runs the same backend as the server
@@ -123,9 +124,12 @@ async function start(): Promise<void> {
     // macOS uses the system's languages; elsewhere Swedish may be missing.
   }
 
-  buildMenu({ dataDir, backupsDir: backupsDir(dataDir) });
+  const updates = new UpdateChecker(path.join(userData, "updates.json"), log);
+  buildMenu({ dataDir, backupsDir: backupsDir(dataDir) }, updates);
   createMainWindow(server.url);
   if (isSmokeTest && mainWindow) runSmokeTest(mainWindow, server.url, dataDir);
+  // A little after start, so the window is up first; never in a smoke test.
+  else setTimeout(() => void updates.checkInBackground(mainWindow), 5000);
 
   const backup = () =>
     runDailyBackup(dataDir, backend.exportBackup)

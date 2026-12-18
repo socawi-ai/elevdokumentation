@@ -1,11 +1,12 @@
-import { app, dialog, Menu, shell, type MenuItemConstructorOptions } from "electron";
+import { app, BrowserWindow, dialog, Menu, shell, type MenuItemConstructorOptions } from "electron";
+import type { UpdateChecker } from "./updates.js";
 
 // Swedish menus. Roles give the standard behaviour and shortcuts; labels are
 // set explicitly because Electron would otherwise use English ones.
 
 const PROJECT_URL = "https://github.com/socawi-ai/elevdokumentation";
 
-export function buildMenu(paths: { dataDir: string; backupsDir: string }): void {
+export function buildMenu(paths: { dataDir: string; backupsDir: string }, updates: UpdateChecker): void {
   const isMac = process.platform === "darwin";
   const name = app.getName();
 
@@ -87,6 +88,17 @@ export function buildMenu(paths: { dataDir: string; backupsDir: string }): void 
       label: "Hjälp",
       submenu: [
         ...(isMac ? [] : ([{ label: `Om ${name}`, click: about }, { type: "separator" }] as MenuItemConstructorOptions[])),
+        {
+          label: "Sök efter uppdateringar…",
+          click: () => updates.checkNow(BrowserWindow.getFocusedWindow()),
+        },
+        {
+          label: "Sök efter uppdateringar automatiskt",
+          type: "checkbox",
+          checked: updates.autoCheck,
+          click: (item) => updates.setAutoCheck(item.checked),
+        },
+        { type: "separator" },
         { label: "Projektets webbsida", click: () => shell.openExternal(PROJECT_URL) },
       ],
     },
